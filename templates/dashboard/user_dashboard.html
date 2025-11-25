@@ -1,0 +1,366 @@
+{% extends 'dashboard/base.html' %}
+{% block title %}User Dashboard | Library System{% endblock %}
+{% block content %}
+<section class="glass-panel p-4 p-lg-5 mb-4">
+    <div class="dashboard-hero position-relative mb-4">
+        <div class="position-relative z-1">
+            <div class="row g-4 align-items-center">
+                <div class="col-lg-7">
+                    <p class="text-uppercase small fw-semibold text-muted mb-2">Welcome back</p>
+                    <h1 class="display-6 fw-semibold text-dark mb-3">{{ request.user.first_name|default:request.user.username }}, manage your library in one place.</h1>
+                    <p class="text-muted lead mb-0">Search the catalogue, reserve upcoming reads, extend due dates, handle fines, and keep your profile in sync.</p>
+                </div>
+                <div class="col-lg-5">
+                    <div class="summary-grid">
+                        <div class="summary-card">
+                            <span>Active Borrows</span>
+                            <strong>{{ borrowed_count }}</strong>
+                        </div>
+                        <div class="summary-card">
+                            <span>Pending Requests</span>
+                            <strong>{{ pending_requests_count }}</strong>
+                        </div>
+                        <div class="summary-card">
+                            <span>Completed Returns</span>
+                            <strong>{{ returned_count }}</strong>
+                        </div>
+                        <div class="summary-card">
+                            <span>Outstanding Fine</span>
+                            <strong>{{ outstanding_fines }}</strong>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="row g-4">
+        <div class="col-lg-8">
+            <div class="surface-card">
+                <div class="d-flex justify-content-between align-items-center mb-3">
+                    <div>
+                        <h5 class="mb-0">Search the catalogue</h5>
+                        <p class="subtitle mb-0">Filter by title, author, ISBN, category, or publication.</p>
+                    </div>
+                    <a href="{% url 'user_book_list' %}" class="glass-btn">Full list</a>
+                </div>
+                <form method="get" action="{% url 'user_book_list' %}" class="row g-3">
+                    <div class="col-md-6">
+                        <label class="form-label text-muted small text-uppercase">Title</label>
+                        <input type="text" class="form-control" name="title" placeholder="e.g. Atomic Habits">
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label text-muted small text-uppercase">Author</label>
+                        <input type="text" class="form-control" name="author" placeholder="e.g. Khaled Hosseini">
+                    </div>
+                    <div class="col-md-4">
+                        <label class="form-label text-muted small text-uppercase">ISBN</label>
+                        <input type="text" class="form-control" name="isbn" placeholder="978-0-00-0000">
+                    </div>
+                    <div class="col-md-4">
+                        <label class="form-label text-muted small text-uppercase">Category</label>
+                        <select class="form-select" name="category">
+                            <option value="">Any category</option>
+                            {% for category in categories %}
+                                <option value="{{ category }}">{{ category }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <div class="col-md-4">
+                        <label class="form-label text-muted small text-uppercase">Publication / Publisher</label>
+                        <input type="text" class="form-control" name="publication" placeholder="Publisher name">
+                    </div>
+                    <div class="col-12 d-flex justify-content-between align-items-center pt-2">
+                        <div class="text-muted small">Use the filters above then browse or reserve directly.</div>
+                        <button type="submit" class="glass-btn glass-btn-primary">
+                            <i class="bi bi-search-heart me-2"></i>Search books
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+        <div class="col-lg-4">
+            <div class="surface-card">
+                <h5 class="mb-3">Quick actions</h5>
+                <div class="quick-actions">
+                    <a class="quick-action-card text-decoration-none text-reset" href="{% url 'user_book_list' %}">
+                        <h6><i class="bi bi-rocket-takeoff me-2 text-primary"></i>Borrow books</h6>
+                        <p class="mb-0">Check availability, submit requests, and view full details.</p>
+                    </a>
+                    <a class="quick-action-card text-decoration-none text-reset" href="{% url 'user_my_borrows' %}">
+                        <h6><i class="bi bi-arrow-repeat me-2 text-success"></i>Return / Extend</h6>
+                        <p class="mb-0">Submit return pick-ups or extend due dates if allowed.</p>
+                    </a>
+                    <a class="quick-action-card text-decoration-none text-reset" href="{% url 'user_my_borrows' %}">
+                        <h6><i class="bi bi-clock-history me-2 text-warning"></i>Borrow history</h6>
+                        <p class="mb-0">See active, past, and overdue activity.</p>
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="row g-4 mt-1">
+        <div class="col-xl-7">
+            <div class="surface-card h-100">
+                <div class="d-flex justify-content-between align-items-center mb-3">
+                    <div>
+                        <h5 class="mb-0">Borrow & return manager</h5>
+                        <p class="subtitle mb-0">Track due dates, submit returns, extend when allowed.</p>
+                    </div>
+                    <a href="{% url 'user_my_borrows' %}" class="glass-btn">Full list</a>
+                </div>
+                <div class="table-responsive">
+                    <table class="table data-table align-middle">
+                        <thead>
+                            <tr>
+                                <th>Book</th>
+                                <th>Due</th>
+                                <th>Status</th>
+                                <th class="text-end">Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for record in active_borrows %}
+                                <tr>
+                                    <td>
+                                        <div class="fw-semibold">{{ record.book.title }}</div>
+                                        <small class="text-muted">{{ record.book.author }}</small>
+                                    </td>
+                                    <td>
+                                        {% if record.due_date %}
+                                            <span class="pill {% if record.is_overdue %}red{% else %}blue{% endif %}">
+                                                {{ record.due_date|date:"M d" }}
+                                            </span>
+                                        {% else %}
+                                            <span class="text-muted small">Pending issue</span>
+                                        {% endif %}
+                                    </td>
+                                    <td>
+                                        {% if record.is_overdue %}
+                                            <span class="badge-soft badge-soft-orange">Overdue</span>
+                                        {% elif record.return_requested %}
+                                            <span class="badge-soft badge-soft-blue">Return scheduled</span>
+                                        {% elif record.extension_requested %}
+                                            <span class="badge-soft badge-soft-gray">Extension in review</span>
+                                        {% else %}
+                                            <span class="badge-soft badge-soft-green">On time</span>
+                                        {% endif %}
+                                    </td>
+                                    <td class="text-end">
+                                        <div class="d-flex flex-wrap justify-content-end gap-2">
+                                            <a class="btn btn-sm btn-outline-primary" href="{% url 'user_book_detail' record.book.pk %}">Details</a>
+                                            <form method="post" action="{% url 'user_request_extension' record.pk %}?next={% url 'user_dashboard' %}">
+                                                {% csrf_token %}
+                                                <button class="btn btn-sm btn-outline-info" type="submit" {% if record.extension_requested %}disabled{% endif %}>
+                                                    Extend
+                                                </button>
+                                            </form>
+                                            <form method="post" action="{% url 'user_request_return' record.pk %}?next={% url 'user_dashboard' %}">
+                                                {% csrf_token %}
+                                                <button class="btn btn-sm btn-outline-success" type="submit" {% if record.return_requested %}disabled{% endif %}>
+                                                    Return
+                                                </button>
+                                            </form>
+                                        </div>
+                                    </td>
+                                </tr>
+                            {% empty %}
+                                <tr>
+                                    <td colspan="4" class="text-center py-4 text-muted">No active borrows. Explore books to get started.</td>
+                                </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+        <div class="col-xl-5">
+            <div class="surface-card h-100">
+                <h5 class="mb-3">Reservations & notifications</h5>
+                <div class="timeline">
+                    <div class="timeline-entry">
+                        <h6 class="mb-1">Reserved titles</h6>
+                        {% if pending_requests %}
+                            <ul class="list-unstyled mb-0 text-muted">
+                                {% for req in pending_requests %}
+                                    <li class="mb-2">
+                                        <strong>{{ req.book.title }}</strong>
+                                        <span class="badge-soft badge-soft-gray ms-2">Pending</span>
+                                        <div class="small">Requested {{ req.created_at|date:"M d" }}</div>
+                                    </li>
+                                {% endfor %}
+                            </ul>
+                        {% else %}
+                            <p class="text-muted small mb-0">No pending reservations. Place a hold on checked-out books to get notified.</p>
+                        {% endif %}
+                    </div>
+                    <div class="timeline-entry">
+                        <h6 class="mb-1">Overdue alerts</h6>
+                        {% if notifications.overdue %}
+                            <p class="text-danger small mb-0">{{ notifications.overdue|length }} book(s) need your attention. Please extend or return them.</p>
+                        {% else %}
+                            <p class="text-muted small mb-0">All clear! No overdue items.</p>
+                        {% endif %}
+                    </div>
+                    <div class="timeline-entry">
+                        <h6 class="mb-1">Upcoming availability</h6>
+                        <p class="text-muted small mb-0">We notify you via email once a reserved book is checked back in.</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="row g-4 mt-1">
+        <div class="col-lg-7">
+            <div class="surface-card">
+                <div class="d-flex justify-content-between align-items-center mb-3">
+                    <div>
+                        <h5 class="mb-0">Borrowing history</h5>
+                        <p class="subtitle mb-0">Complete record of your returned and past books.</p>
+                    </div>
+                </div>
+                <div class="table-responsive">
+                    <table class="table data-table align-middle">
+                        <thead>
+                            <tr>
+                                <th>Book</th>
+                                <th>Issued</th>
+                                <th>Returned</th>
+                                <th>Fine</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for record in history_records %}
+                                <tr>
+                                    <td>{{ record.book.title }}</td>
+                                    <td>{{ record.issue_date|date:"M d, Y" }}</td>
+                                    <td>{{ record.return_date|date:"M d, Y" }}</td>
+                                    <td>
+                                        {% if record.fine_amount > 0 %}
+                                            <span class="text-danger">{{ record.fine_amount }}</span>
+                                        {% else %}
+                                            <span class="text-muted">-</span>
+                                        {% endif %}
+                                    </td>
+                                </tr>
+                            {% empty %}
+                                <tr>
+                                    <td colspan="4" class="text-center py-4 text-muted">No history yet.</td>
+                                </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+        <div class="col-lg-5">
+            <div class="surface-card mb-4">
+                <div class="d-flex justify-content-between align-items-center mb-3">
+                    <div>
+                        <h5 class="mb-0">Fines & payments</h5>
+                        <p class="subtitle mb-0">Pay online and keep your balance clear.</p>
+                    </div>
+                    <span class="pill blue">Due: {{ outstanding_fines }}</span>
+                </div>
+                <div class="table-responsive">
+                    <table class="table table-sm align-middle mb-0">
+                        <thead>
+                            <tr>
+                                <th>Book</th>
+                                <th>Amount</th>
+                                <th>Status</th>
+                                <th></th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for record in fine_history %}
+                                <tr>
+                                    <td>{{ record.book.title }}</td>
+                                    <td>{{ record.fine_amount }}</td>
+                                    <td>
+                                        {% if record.fine_paid %}
+                                            <span class="badge-soft badge-soft-green">Paid</span>
+                                        {% else %}
+                                            <span class="badge-soft badge-soft-orange">Due</span>
+                                        {% endif %}
+                                    </td>
+                                    <td class="text-end">
+                                        {% if not record.fine_paid and record.fine_amount > 0 %}
+                                            <form method="post" action="{% url 'user_pay_fine' record.pk %}?next={% url 'user_dashboard' %}">
+                                                {% csrf_token %}
+                                                <button class="btn btn-sm btn-outline-primary">Pay now</button>
+                                            </form>
+                                        {% endif %}
+                                    </td>
+                                </tr>
+                            {% empty %}
+                                <tr>
+                                    <td colspan="4" class="text-center py-3 text-muted">No fines on record.</td>
+                                </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+            <div class="surface-card">
+                <h5 class="mb-3">Profile & membership</h5>
+                <form method="post" action="{% url 'profile_update' %}" class="row g-3">
+                    {% csrf_token %}
+                    <div class="col-md-6">
+                        <label class="form-label text-muted small">First name</label>
+                        <input type="text" class="form-control" name="first_name" value="{{ request.user.first_name }}">
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label text-muted small">Last name</label>
+                        <input type="text" class="form-control" name="last_name" value="{{ request.user.last_name }}">
+                    </div>
+                    <div class="col-12">
+                        <label class="form-label text-muted small">Email</label>
+                        <input type="email" class="form-control" name="email" value="{{ request.user.email }}">
+                    </div>
+                    <div class="col-12">
+                        <label class="form-label text-muted small">Membership</label>
+                        <div class="d-flex justify-content-between align-items-center border rounded p-2">
+                            <div>
+                                <div class="fw-semibold">Standard Member</div>
+                                <small class="text-muted">Active since {{ request.user.date_joined|date:"M Y" }}</small>
+                            </div>
+                            <span class="pill blue">Expires: N/A</span>
+                        </div>
+                    </div>
+                    <div class="col-12 d-flex gap-2">
+                        <button class="btn btn-primary flex-grow-1" type="submit">Update profile</button>
+                        <button class="btn btn-outline-primary flex-grow-1" type="button" data-bs-toggle="collapse" data-bs-target="#passwordPane">
+                            Change password
+                        </button>
+                    </div>
+                </form>
+                <div class="collapse mt-3" id="passwordPane">
+                    <form method="post" action="{% url 'change_password' %}">
+                        {% csrf_token %}
+                        <div class="row g-3">
+                            <div class="col-12">
+                                <label class="form-label text-muted small">Current password</label>
+                                <input type="password" class="form-control" name="current_password" required>
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label text-muted small">New password</label>
+                                <input type="password" class="form-control" name="new_password1" required>
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label text-muted small">Confirm new password</label>
+                                <input type="password" class="form-control" name="new_password2" required>
+                            </div>
+                            <div class="col-12">
+                                <button class="btn btn-success w-100" type="submit">Save new password</button>
+                            </div>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+{% endblock %}

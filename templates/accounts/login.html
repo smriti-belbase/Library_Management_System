@@ -1,0 +1,157 @@
+{% extends 'accounts/base.html' %}
+{% block title %}Login | Library System{% endblock %}
+
+{% block extra_css %}
+<style>
+    .auth-hero {
+        min-height: calc(100vh - 140px);
+        background: linear-gradient(135deg, rgba(13, 110, 253, 0.1), rgba(13, 202, 240, 0.15));
+        border-radius: 32px;
+        padding: clamp(2rem, 4vw, 3.5rem);
+        position: relative;
+        overflow: hidden;
+        box-shadow: 0 25px 60px rgba(13, 110, 253, 0.15);
+    }
+    .auth-hero::after,
+    .auth-hero::before {
+        content: "";
+        position: absolute;
+        border-radius: 999px;
+        filter: blur(60px);
+        opacity: 0.5;
+        z-index: 0;
+    }
+    .auth-hero::before {
+        width: 220px;
+        height: 220px;
+        background: rgba(13, 110, 253, 0.35);
+        top: -60px;
+        right: 10%;
+    }
+    .auth-hero::after {
+        width: 180px;
+        height: 180px;
+        background: rgba(13, 202, 240, 0.35);
+        bottom: -40px;
+        left: 8%;
+    }
+    .auth-card {
+        background: rgba(255, 255, 255, 0.9);
+        border-radius: 24px;
+        padding: 2rem;
+        box-shadow: 0 25px 70px rgba(15, 23, 42, 0.15);
+        position: relative;
+        z-index: 1;
+    }
+    .auth-card .form-control {
+        background: #f8f9fb;
+        border: 1px solid transparent;
+    }
+    .auth-card .form-control:focus {
+        border-color: rgba(13, 110, 253, 0.45);
+        background: #fff;
+    }
+    .auth-card .btn-primary {
+        border-radius: 12px;
+        padding-block: 0.75rem;
+        font-weight: 600;
+        box-shadow: 0 15px 40px rgba(13, 110, 253, 0.35);
+    }
+    .auth-badge {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.35rem;
+        padding: 0.35rem 0.9rem;
+        border-radius: 999px;
+        background: rgba(13, 110, 253, 0.15);
+        color: #0d6efd;
+        font-weight: 600;
+        font-size: 0.85rem;
+    }
+    @media (max-width: 767px) {
+        .auth-hero {
+            padding: 1.75rem;
+        }
+        .auth-card {
+            padding: 1.5rem;
+        }
+    }
+    .text-white-75 {
+        color: rgba(255, 255, 255, 0.75) !important;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<section class="container py-4 py-lg-5">
+    <div class="auth-hero">
+        <div class="row g-4 align-items-center position-relative z-1">
+            <div class="col-lg-6 text-white">
+                <span class="auth-badge mb-3">
+                    <i class="bi bi-shield-lock-fill"></i>
+                    Secure Access
+                </span>
+                <h1 class="display-5 fw-bold">Step back into your digital stacks.</h1>
+                <p class="lead text-white-50 mb-4">Browse, borrow, and track your reading journey with a modern, responsive command center built just for libraries.</p>
+                <div class="d-flex flex-wrap gap-3 text-white-75">
+                    <div>
+                        <i class="bi bi-lightning-charge-fill me-2 text-warning"></i>
+                        Instant approvals
+                    </div>
+                    <div>
+                        <i class="bi bi-cloud-check-fill me-2 text-info"></i>
+                        Cloud-sync progress
+                    </div>
+                    <div>
+                        <i class="bi bi-graph-up-arrow me-2 text-success"></i>
+                        Reading analytics
+                    </div>
+                </div>
+            </div>
+            <div class="col-lg-5 ms-auto">
+                <div class="auth-card">
+                    <div class="mb-4">
+                        <h2 class="fw-semibold mb-1">Welcome back</h2>
+                        <p class="text-muted mb-0">Log in with your email or username to continue.</p>
+                    </div>
+                    <form method="post" class="needs-validation" novalidate>
+                        {% csrf_token %}
+                        <div class="mb-3">
+                            <label class="form-label fw-semibold">Email or Username</label>
+                            <div class="input-group">
+                                <span class="input-group-text bg-transparent border-0">
+                                    <i class="bi bi-person"></i>
+                                </span>
+                                <input type="text" name="identifier" class="form-control" placeholder="reader@library.com" required>
+                            </div>
+                        </div>
+                        <div class="mb-2">
+                            <label class="form-label fw-semibold d-flex justify-content-between">
+                                <span>Password</span>
+                                <a href="#" class="text-decoration-none small">Forgot?</a>
+                            </label>
+                            <div class="input-group">
+                                <span class="input-group-text bg-transparent border-0">
+                                    <i class="bi bi-shield-lock"></i>
+                                </span>
+                                <input type="password" name="password" class="form-control" placeholder="••••••••" required>
+                            </div>
+                        </div>
+                        <div class="form-check mb-4">
+                            <input class="form-check-input" type="checkbox" value="" id="rememberMe">
+                            <label class="form-check-label" for="rememberMe">
+                                Keep me signed in
+                            </label>
+                        </div>
+                        <button type="submit" class="btn btn-primary w-100">Access dashboard</button>
+                    </form>
+                    <p class="text-center text-muted mt-4 mb-0">
+                        Don’t have an account?
+                        <a href="{% url 'signup' %}" class="fw-semibold text-decoration-none">Create one</a>
+                    </p>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+{% endblock %}

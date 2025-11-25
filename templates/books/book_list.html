@@ -1,0 +1,54 @@
+{% extends 'dashboard/base.html' %}
+{% block title %}Books | Admin | Library System{% endblock %}
+{% block content %}
+<div class="row mb-3">
+    <div class="col-md-8">
+        <form method="get" class="d-flex" role="search">
+            <input class="form-control me-2" type="search" placeholder="Search by title, author, category, or ISBN" name="q" value="{{ query }}">
+            <button class="btn btn-outline-secondary" type="submit">Search</button>
+        </form>
+    </div>
+    <div class="col-md-4 text-end">
+        <a href="{% url 'book_create' %}" class="btn btn-success">+ Add Book</a>
+    </div>
+</div>
+
+<div class="card">
+    <div class="card-header">All Books</div>
+    <div class="card-body p-0">
+        <table class="table table-striped mb-0">
+            <thead>
+                <tr>
+                    <th>Title</th>
+                    <th>Author</th>
+                    <th>Category</th>
+                    <th>ISBN</th>
+                    <th>Status</th>
+                    <th>Added</th>
+                    <th style="width: 150px;">Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for book in books %}
+                    <tr>
+                        <td>{{ book.title }}</td>
+                        <td>{{ book.author }}</td>
+                        <td>{{ book.category }}</td>
+                        <td>{{ book.isbn }}</td>
+                        <td>{{ book.get_status_display }}</td>
+                        <td>{{ book.added_date|date:"Y-m-d H:i" }}</td>
+                        <td>
+                            <a href="{% url 'book_update' book.pk %}" class="btn btn-sm btn-primary">Edit</a>
+                            <a href="{% url 'book_delete' book.pk %}" class="btn btn-sm btn-danger">Delete</a>
+                        </td>
+                    </tr>
+                {% empty %}
+                    <tr>
+                        <td colspan="7" class="text-center">No books found.</td>
+                    </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}

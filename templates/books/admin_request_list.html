@@ -1,0 +1,54 @@
+{% extends 'dashboard/base.html' %}
+{% block title %}Borrow Requests | Admin | Library System{% endblock %}
+{% block content %}
+<h3>Borrow Requests</h3>
+<div class="mb-3">
+    <a href="?status=pending" class="btn btn-sm {% if status_filter == 'pending' %}btn-primary{% else %}btn-outline-primary{% endif %}">Pending</a>
+    <a href="?status=approved" class="btn btn-sm {% if status_filter == 'approved' %}btn-primary{% else %}btn-outline-primary{% endif %}">Approved</a>
+    <a href="?status=rejected" class="btn btn-sm {% if status_filter == 'rejected' %}btn-primary{% else %}btn-outline-primary{% endif %}">Rejected</a>
+</div>
+<div class="card">
+    <div class="card-header">Requests ({{ status_filter|title }})</div>
+    <div class="card-body p-0">
+        <table class="table table-striped mb-0">
+            <thead>
+                <tr>
+                    <th>User</th>
+                    <th>Book</th>
+                    <th>Status</th>
+                    <th>Created</th>
+                    <th style="width: 200px;">Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for r in requests %}
+                    <tr>
+                        <td>{{ r.user.username }}</td>
+                        <td>{{ r.book.title }}</td>
+                        <td>{{ r.get_status_display }}</td>
+                        <td>{{ r.created_at|date:"Y-m-d H:i" }}</td>
+                        <td>
+                            {% if r.status == 'pending' %}
+                                <form method="post" action="{% url 'admin_request_approve' r.pk %}" class="d-inline">
+                                    {% csrf_token %}
+                                    <button type="submit" class="btn btn-sm btn-success">Approve</button>
+                                </form>
+                                <form method="post" action="{% url 'admin_request_reject' r.pk %}" class="d-inline ms-1">
+                                    {% csrf_token %}
+                                    <button type="submit" class="btn btn-sm btn-danger">Reject</button>
+                                </form>
+                            {% else %}
+                                <span class="text-muted">No actions</span>
+                            {% endif %}
+                        </td>
+                    </tr>
+                {% empty %}
+                    <tr>
+                        <td colspan="5" class="text-center">No requests found.</td>
+                    </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}

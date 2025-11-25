@@ -1,0 +1,54 @@
+{% extends 'dashboard/base.html' %}
+{% block title %}Borrow Records | Admin | Library System{% endblock %}
+{% block content %}
+<h3>Borrow Records</h3>
+<div class="mb-3">
+    <a href="?status=requested" class="btn btn-sm {% if status_filter == 'requested' %}btn-primary{% else %}btn-outline-primary{% endif %}">Requested</a>
+    <a href="?status=issued" class="btn btn-sm {% if status_filter == 'issued' %}btn-primary{% else %}btn-outline-primary{% endif %}">Issued</a>
+    <a href="?status=returned" class="btn btn-sm {% if status_filter == 'returned' %}btn-primary{% else %}btn-outline-primary{% endif %}">Returned</a>
+</div>
+<div class="card">
+    <div class="card-header">Borrow Records ({{ status_filter|title }})</div>
+    <div class="card-body p-0">
+        <table class="table table-striped mb-0">
+            <thead>
+                <tr>
+                    <th>User</th>
+                    <th>Book</th>
+                    <th>Status</th>
+                    <th>Issue Date</th>
+                    <th>Return Date</th>
+                    <th>Fine</th>
+                    <th style="width: 160px;">Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for rec in records %}
+                    <tr>
+                        <td>{{ rec.user.username }}</td>
+                        <td>{{ rec.book.title }}</td>
+                        <td>{{ rec.get_status_display }}</td>
+                        <td>{{ rec.issue_date|date:"Y-m-d H:i" }}</td>
+                        <td>{{ rec.return_date|date:"Y-m-d H:i" }}</td>
+                        <td>{{ rec.fine_amount }}</td>
+                        <td>
+                            {% if rec.status == 'issued' %}
+                                <form method="post" action="{% url 'admin_mark_returned' rec.pk %}">
+                                    {% csrf_token %}
+                                    <button type="submit" class="btn btn-sm btn-warning">Mark Returned</button>
+                                </form>
+                            {% else %}
+                                <span class="text-muted">No actions</span>
+                            {% endif %}
+                        </td>
+                    </tr>
+                {% empty %}
+                    <tr>
+                        <td colspan="6" class="text-center">No records found.</td>
+                    </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}

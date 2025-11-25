@@ -1,0 +1,374 @@
+{% extends 'dashboard/base.html' %}
+{% block title %}Admin Dashboard | Library System{% endblock %}
+{% block content %}
+<section class="glass-panel p-4 p-lg-5 mb-4">
+    <div class="dashboard-hero position-relative mb-4">
+        <div class="position-relative z-1">
+            <div class="row g-4 align-items-center">
+                <div class="col-lg-7">
+                    <p class="text-uppercase small fw-semibold text-muted mb-2">System control center</p>
+                    <h1 class="display-6 fw-semibold text-dark mb-3">{{ request.user.first_name|default:request.user.username }}, orchestrate every library workflow from here.</h1>
+                    <p class="text-muted mb-0">Track {{ stats.pending_requests }} pending approvals, {{ stats.overdue_books }} overdue titles, and ₹{{ stats.fine_outstanding|floatformat:0 }} outstanding fines.</p>
+                </div>
+                <div class="col-lg-5">
+                    <div class="metric-grid">
+                        <div class="metric-card bg-sky">
+                            <i class="bi bi-bookshelf"></i>
+                            <span>Total books</span>
+                            <strong>{{ stats.total_books }}</strong>
+                        </div>
+                        <div class="metric-card bg-orange">
+                            <i class="bi bi-lightning"></i>
+                            <span>Books issued</span>
+                            <strong>{{ stats.books_issued }}</strong>
+                        </div>
+                        <div class="metric-card bg-green">
+                            <i class="bi bi-people"></i>
+                            <span>Members</span>
+                            <strong>{{ stats.users_registered }}</strong>
+                        </div>
+                        <div class="metric-card bg-navy">
+                            <i class="bi bi-wallet2"></i>
+                            <span>Fine collected</span>
+                            <strong>{{ stats.fine_collected }}</strong>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="app-nav">
+        <button type="button"><i class="bi bi-speedometer2 me-1"></i>Overview</button>
+        <button type="button"><i class="bi bi-book-half me-1"></i>Book management</button>
+        <button type="button"><i class="bi bi-person-badge me-1"></i>User management</button>
+        <button type="button"><i class="bi bi-arrow-left-right me-1"></i>Issue & return</button>
+        <button type="button"><i class="bi bi-bell me-1"></i>Reservations</button>
+        <button type="button"><i class="bi bi-cash-stack me-1"></i>Fines</button>
+        <button type="button"><i class="bi bi-clipboard-data me-1"></i>Reports</button>
+    </div>
+
+    <div class="row g-4">
+        <div class="col-xxl-8">
+            <div class="surface-card h-100">
+                <div class="section-title">
+                    <div>
+                        <h5 class="mb-1">Operations snapshot</h5>
+                        <small>Live statuses across circulation, availability, and reminders.</small>
+                    </div>
+                    <a href="{% url 'admin_request_list' %}" class="glass-btn">Open request hub</a>
+                </div>
+                <div class="summary-grid mb-3">
+                    <div class="summary-card">
+                        <span>Pending approvals</span>
+                        <strong>{{ stats.pending_requests }}</strong>
+                    </div>
+                    <div class="summary-card">
+                        <span>Books returned</span>
+                        <strong>{{ stats.books_returned }}</strong>
+                    </div>
+                    <div class="summary-card">
+                        <span>Ready to issue</span>
+                        <strong>{{ stats.books_available }}</strong>
+                    </div>
+                    <div class="summary-card">
+                        <span>Overdue titles</span>
+                        <strong>{{ stats.overdue_books }}</strong>
+                    </div>
+                </div>
+                <div class="timeline">
+                    <div class="timeline-entry">
+                        <h6 class="mb-1">Borrow queue</h6>
+                        <p class="text-muted small mb-0">{{ stats.pending_requests }} readers are waiting for books. Approve or reject from the request hub.</p>
+                    </div>
+                    <div class="timeline-entry">
+                        <h6 class="mb-1">Circulation in-flight</h6>
+                        <p class="text-muted small mb-0">{{ stats.books_issued }} books roaming, {{ stats.books_returned }} returned today.</p>
+                    </div>
+                    <div class="timeline-entry">
+                        <h6 class="mb-1">Overdue follow-up</h6>
+                        <p class="text-muted small mb-0">{{ stats.overdue_books }} require reminders or fines.</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="col-xxl-4">
+            <div class="surface-card mb-4">
+                <h5 class="mb-3">Book management</h5>
+                <div class="quick-actions">
+                    <a class="quick-action-card text-decoration-none text-reset" href="{% url 'book_create' %}">
+                        <h6><i class="bi bi-plus-circle me-2 text-primary"></i>Add new book</h6>
+                        <p class="mb-0">Title, author, ISBN, rack number, quantity.</p>
+                    </a>
+                    <a class="quick-action-card text-decoration-none text-reset" href="{% url 'book_list' %}">
+                        <h6><i class="bi bi-pencil-square me-2 text-success"></i>Update / delete</h6>
+                        <p class="mb-0">Edit existing records and categories.</p>
+                    </a>
+                    <div class="quick-action-card">
+                        <h6><i class="bi bi-tags me-2 text-warning"></i>Categories</h6>
+                        <p class="mb-1">Most active sections:</p>
+                        <div class="d-flex flex-wrap gap-2">
+                            {% for item in category_breakdown %}
+                                <span class="pill blue">{{ item.category }} · {{ item.total }}</span>
+                            {% empty %}
+                                <span class="text-muted small">No categories yet.</span>
+                            {% endfor %}
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="surface-card">
+                <h5 class="mb-3">User management</h5>
+                <p class="subtitle mb-2">Approve memberships, adjust roles, audit activity.</p>
+                <div class="table-responsive">
+                    <table class="table table-sm align-middle mb-0">
+                        <thead>
+                            <tr>
+                                <th>User</th>
+                                <th>Email</th>
+                                <th></th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for user in recent_users %}
+                                <tr>
+                                    <td>{{ user.username }}</td>
+                                    <td class="text-muted small">{{ user.email }}</td>
+                                    <td class="text-end"><span class="badge-soft badge-soft-blue">{% if user.is_staff %}Staff{% else %}Member{% endif %}</span></td>
+                                </tr>
+                            {% empty %}
+                                <tr>
+                                    <td colspan="3" class="text-center text-muted py-3">No members yet.</td>
+                                </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="row g-4 mt-1">
+        <div class="col-xxl-4">
+            <div class="surface-card h-100">
+                <div class="section-title">
+                    <div>
+                        <h5 class="mb-1">Borrow approvals</h5>
+                        <small>Newest pending requests</small>
+                    </div>
+                    <a href="{% url 'admin_request_list' %}" class="text-decoration-none small">View all</a>
+                </div>
+                {% for req in pending_borrow_requests %}
+                    <div class="list-tile">
+                        <div>
+                            <strong>{{ req.book.title }}</strong>
+                            <small>{{ req.user.username }} • {{ req.created_at|date:"M d" }}</small>
+                        </div>
+                        <span class="badge-soft badge-soft-orange">Pending</span>
+                    </div>
+                {% empty %}
+                    <p class="text-muted small mb-0">No pending approvals.</p>
+                {% endfor %}
+            </div>
+        </div>
+        <div class="col-xxl-4">
+            <div class="surface-card h-100">
+                <div class="section-title">
+                    <div>
+                        <h5 class="mb-1">Reservation queue</h5>
+                        <small>Holds waiting for availability</small>
+                    </div>
+                    <span class="pill orange">{{ reports_summary.pending_reservations }} pending</span>
+                </div>
+                {% for req in reservation_queue %}
+                    <div class="list-tile">
+                        <div>
+                            <strong>{{ req.book.title }}</strong>
+                            <small>{{ req.user.username }} • {{ req.created_at|date:"M d" }}</small>
+                        </div>
+                        <span class="badge-soft badge-soft-gray">Hold</span>
+                    </div>
+                {% empty %}
+                    <p class="text-muted small mb-0">No active reservations.</p>
+                {% endfor %}
+            </div>
+        </div>
+        <div class="col-xxl-4">
+            <div class="surface-card h-100">
+                <div class="section-title">
+                    <div>
+                        <h5 class="mb-1">Newest additions</h5>
+                        <small>Freshly catalogued titles</small>
+                    </div>
+                    <a href="{% url 'book_list' %}" class="text-decoration-none small">Manage</a>
+                </div>
+                {% for book in recent_books %}
+                    <div class="list-tile">
+                        <div>
+                            <strong>{{ book.title }}</strong>
+                            <small>{{ book.author }}</small>
+                        </div>
+                        <span class="badge-soft badge-soft-blue">{{ book.category }}</span>
+                    </div>
+                {% empty %}
+                    <p class="text-muted small mb-0">No books added yet.</p>
+                {% endfor %}
+            </div>
+        </div>
+    </div>
+
+    <div class="row g-4 mt-1">
+        <div class="col-xl-7">
+            <div class="surface-card mb-4">
+                <div class="d-flex justify-content-between align-items-center mb-3">
+                    <div>
+                        <h5 class="mb-0">Issue & return management</h5>
+                        <p class="subtitle mb-0">Monitor active borrows, due dates, extensions, and returns.</p>
+                    </div>
+                    <a href="{% url 'admin_borrow_list' %}" class="glass-btn">Borrow log</a>
+                </div>
+                <div class="table-responsive">
+                    <table class="table data-table align-middle">
+                        <thead>
+                            <tr>
+                                <th>Book</th>
+                                <th>Member</th>
+                                <th>Due</th>
+                                <th>Status</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for record in active_borrows %}
+                                <tr>
+                                    <td>{{ record.book.title }}</td>
+                                    <td>{{ record.user.username }}</td>
+                                    <td>{{ record.due_date|date:"M d" }}</td>
+                                    <td>
+                                        {% if record.return_requested %}
+                                            <span class="badge-soft badge-soft-blue">Return requested</span>
+                                        {% elif record.extension_requested %}
+                                            <span class="badge-soft badge-soft-orange">Extension</span>
+                                        {% else %}
+                                            <span class="badge-soft badge-soft-green">Issued</span>
+                                        {% endif %}
+                                    </td>
+                                </tr>
+                            {% empty %}
+                                <tr>
+                                    <td colspan="4" class="text-center text-muted py-3">No active records.</td>
+                                </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+            <div class="surface-card">
+                <div class="section-title">
+                    <div>
+                        <h5 class="mb-1">Report generation</h5>
+                        <small>Export-ready CSV decks</small>
+                    </div>
+                </div>
+                <div class="report-grid mb-3">
+                    <a href="{% url 'export_report' 'issues' %}"><i class="bi bi-arrow-down-circle"></i>Issues report</a>
+                    <a href="{% url 'export_report' 'returns' %}"><i class="bi bi-arrow-down-circle"></i>Returns report</a>
+                    <a href="{% url 'export_report' 'overdue' %}"><i class="bi bi-arrow-down-circle"></i>Overdue report</a>
+                    <a href="{% url 'export_report' 'fines' %}"><i class="bi bi-arrow-down-circle"></i>Fine report</a>
+                </div>
+                <div class="summary-grid">
+                    <div class="summary-card">
+                        <span>Issues today</span>
+                        <strong>{{ reports_summary.issues_today }}</strong>
+                    </div>
+                    <div class="summary-card">
+                        <span>Returns today</span>
+                        <strong>{{ reports_summary.returns_today }}</strong>
+                    </div>
+                    <div class="summary-card">
+                        <span>Outstanding fines</span>
+                        <strong>{{ reports_summary.fines_outstanding }}</strong>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="col-xl-5">
+            <div class="surface-card mb-4">
+                <div class="section-title">
+                    <div>
+                        <h5 class="mb-1">Reservation (hold) management</h5>
+                        <small>Notify when copies return</small>
+                    </div>
+                </div>
+                <div class="table-responsive">
+                    <table class="table table-sm align-middle mb-0">
+                        <thead>
+                            <tr>
+                                <th>Book</th>
+                                <th>User</th>
+                                <th>Requested</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for req in reservation_queue %}
+                                <tr>
+                                    <td>{{ req.book.title }}</td>
+                                    <td>{{ req.user.username }}</td>
+                                    <td>{{ req.created_at|date:"M d" }}</td>
+                                </tr>
+                            {% empty %}
+                                <tr>
+                                    <td colspan="3" class="text-center text-muted py-3">No active holds.</td>
+                                </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+            <div class="surface-card">
+                <div class="section-title">
+                    <div>
+                        <h5 class="mb-1">Fine management</h5>
+                        <small>Automatic calculation + payment history</small>
+                    </div>
+                    <div class="d-flex gap-2">
+                        <span class="pill green">Collected {{ stats.fine_collected }}</span>
+                        <span class="pill orange">Outstanding {{ stats.fine_outstanding }}</span>
+                    </div>
+                </div>
+                <div class="table-responsive">
+                    <table class="table table-sm align-middle mb-0">
+                        <thead>
+                            <tr>
+                                <th>Book</th>
+                                <th>User</th>
+                                <th>Amount</th>
+                                <th>Status</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for record in fine_history %}
+                                <tr>
+                                    <td>{{ record.book.title }}</td>
+                                    <td>{{ record.user.username }}</td>
+                                    <td>{{ record.fine_amount }}</td>
+                                    <td>
+                                        {% if record.fine_paid %}
+                                            <span class="badge-soft badge-soft-green">Paid</span>
+                                        {% else %}
+                                            <span class="badge-soft badge-soft-orange">Unpaid</span>
+                                        {% endif %}
+                                    </td>
+                                </tr>
+                            {% empty %}
+                                <tr>
+                                    <td colspan="4" class="text-center text-muted py-3">No fines recorded.</td>
+                                </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+{% endblock %}

@@ -1,0 +1,83 @@
+{% extends 'dashboard/base.html' %}
+{% block title %}Browse Books | Library System{% endblock %}
+{% block content %}
+<section class="glass-panel p-4 p-lg-5">
+    <div class="surface-card mb-4">
+        <div class="d-flex justify-content-between align-items-center mb-3">
+            <div>
+                <h4 class="mb-0">Advanced search</h4>
+                <p class="subtitle mb-0">Combine keywords to find the exact title you need.</p>
+            </div>
+        </div>
+        <form method="get" class="row g-3">
+            <div class="col-md-4">
+                <label class="form-label text-muted small text-uppercase">Keyword</label>
+                <input class="form-control" type="search" placeholder="Title, author, category" name="q" value="{{ query }}">
+            </div>
+            <div class="col-md-4">
+                <label class="form-label text-muted small text-uppercase">Title</label>
+                <input class="form-control" type="text" name="title" value="{{ filters.title }}">
+            </div>
+            <div class="col-md-4">
+                <label class="form-label text-muted small text-uppercase">Author</label>
+                <input class="form-control" type="text" name="author" value="{{ filters.author }}">
+            </div>
+            <div class="col-md-3">
+                <label class="form-label text-muted small text-uppercase">ISBN</label>
+                <input class="form-control" type="text" name="isbn" value="{{ filters.isbn }}">
+            </div>
+            <div class="col-md-3">
+                <label class="form-label text-muted small text-uppercase">Category</label>
+                <select class="form-select" name="category">
+                    <option value="">All categories</option>
+                    {% for cat in categories %}
+                        <option value="{{ cat }}" {% if filters.category == cat %}selected{% endif %}>{{ cat }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="col-md-3">
+                <label class="form-label text-muted small text-uppercase">Publication / Publisher</label>
+                <input class="form-control" type="text" name="publication" value="{{ filters.publication }}">
+            </div>
+            <div class="col-md-3 d-flex align-items-end">
+                <button class="btn btn-primary w-100" type="submit"><i class="bi bi-search me-2"></i>Search</button>
+            </div>
+        </form>
+    </div>
+
+    <div class="surface-card">
+        <div class="d-flex justify-content-between align-items-center mb-3">
+            <h5 class="mb-0">Available books</h5>
+            <span class="pill blue">{{ books|length }} results</span>
+        </div>
+        <div class="table-responsive">
+            <table class="table data-table align-middle">
+                <thead>
+                    <tr>
+                        <th>Title</th>
+                        <th>Author</th>
+                        <th>Category</th>
+                        <th></th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for book in books %}
+                        <tr>
+                            <td>{{ book.title }}</td>
+                            <td>{{ book.author }}</td>
+                            <td>{{ book.category }}</td>
+                            <td class="text-end">
+                                <a href="{% url 'user_book_detail' book.pk %}" class="btn btn-sm btn-outline-primary">View & request</a>
+                            </td>
+                        </tr>
+                    {% empty %}
+                        <tr>
+                            <td colspan="4" class="text-center text-muted py-4">No available books found.</td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</section>
+{% endblock %}

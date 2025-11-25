@@ -1,0 +1,516 @@
+{% extends 'accounts/base.html' %}
+{% block title %}User Dashboard | Library System{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <div class="row">
+        <!-- Sidebar -->
+        <nav id="sidebar" class="col-md-3 col-lg-2 d-md-block bg-primary sidebar collapse">
+            <div class="position-sticky pt-3">
+                <div class="text-center mb-4">
+                    <div class="rounded-circle bg-white d-inline-flex align-items-center justify-content-center" style="width: 80px; height: 80px; margin-bottom: 1rem;">
+                        <i class="bi bi-person-circle text-primary" style="font-size: 3rem;"></i>
+                    </div>
+                    <h6 class="text-white mb-1">{{ request.user.get_full_name|default:request.user.username }}</h6>
+                    <small class="text-white-50">{{ request.user.email }}</small>
+                </div>
+                
+                <ul class="nav flex-column">
+                    <li class="nav-item">
+                        <a class="nav-link active text-white" href="#">
+                            <i class="bi bi-house-door me-2"></i>Dashboard
+                        </a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link text-white" href="#">
+                            <i class="bi bi-book me-2"></i>My Books
+                        </a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link text-white" href="#">
+                            <i class="bi bi-clock-history me-2"></i>Borrowing History
+                        </a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link text-white" href="#">
+                            <i class="bi bi-heart me-2"></i>Wishlist
+                        </a>
+                    </li>
+                    <li class="nav-item mt-4">
+                        <a class="btn btn-outline-light w-100" href="{% url 'logout' %}">
+                            <i class="bi bi-box-arrow-right me-2"></i>Logout
+                        </a>
+                    </li>
+                </ul>
+            </div>
+        </nav>
+
+        <!-- Main Content -->
+        <main class="col-md-9 ms-sm-auto col-lg-10 px-md-4">
+            <div class="d-flex justify-content-between flex-wrap flex-md-nowrap align-items-center pt-3 pb-2 mb-3 border-bottom">
+                <h1 class="h2 mb-0">Welcome back, {{ request.user.first_name|default:request.user.username }}!</h1>
+                <div class="d-flex align-items-center">
+                    <!-- Theme Toggle -->
+                    <button class="btn btn-sm btn-outline-secondary me-2" id="themeToggle">
+                        <i class="bi bi-moon-fill d-none"></i>
+                        <i class="bi bi-sun-fill"></i>
+                    </button>
+                    
+                    <!-- Notifications Dropdown -->
+                    <div class="dropdown me-2">
+                        <button class="btn btn-sm btn-outline-secondary position-relative" type="button" id="notificationDropdown" data-bs-toggle="dropdown" aria-expanded="false">
+                            <i class="bi bi-bell"></i>
+                            <span class="position-absolute top-0 start-100 translate-middle badge rounded-pill bg-danger">
+                                3
+                                <span class="visually-hidden">unread notifications</span>
+                            </span>
+                        </button>
+                        <ul class="dropdown-menu dropdown-menu-end" aria-labelledby="notificationDropdown" style="width: 300px;">
+                            <li><h6 class="dropdown-header">Notifications (3)</h6></li>
+                            <li><a class="dropdown-item" href="#">
+                                <div class="d-flex">
+                                    <div class="flex-shrink-0 text-success me-2">
+                                        <i class="bi bi-check-circle-fill"></i>
+                                    </div>
+                                    <div>
+                                        <p class="mb-0">Your book "The Midnight Library" is due in 2 days</p>
+                                        <small class="text-muted">2 hours ago</small>
+                                    </div>
+                                </div>
+                            </a></li>
+                            <li><hr class="dropdown-divider"></li>
+                            <li><a class="dropdown-item" href="#">
+                                <div class="d-flex">
+                                    <div class="flex-shrink-0 text-info me-2">
+                                        <i class="bi bi-info-circle-fill"></i>
+                                    </div>
+                                    <div>
+                                        <p class="mb-0">New books added to your wishlist are available</p>
+                                        <small class="text-muted">1 day ago</small>
+                                    </div>
+                                </div>
+                            </a></li>
+                            <li><hr class="dropdown-divider"></li>
+                            <li><a class="dropdown-item" href="#">
+                                <div class="d-flex">
+                                    <div class="flex-shrink-0 text-warning me-2">
+                                        <i class="bi bi-exclamation-triangle-fill"></i>
+                                    </div>
+                                    <div>
+                                        <p class="mb-0">Late fee of $2.50 added to your account</p>
+                                        <small class="text-muted">3 days ago</small>
+                                    </div>
+                                </div>
+                            </a></li>
+                            <li><hr class="dropdown-divider"></li>
+                            <li><a class="dropdown-item text-center" href="#">View all notifications</a></li>
+                        </ul>
+                    </div>
+                    
+                    <!-- Date Range Dropdown -->
+                    <div class="dropdown">
+                        <button type="button" class="btn btn-sm btn-outline-secondary dropdown-toggle" data-bs-toggle="dropdown">
+                            <i class="bi bi-calendar-week"></i> This Week
+                        </button>
+                        <ul class="dropdown-menu dropdown-menu-end">
+                            <li><a class="dropdown-item" href="#">Today</a></li>
+                            <li><a class="dropdown-item active" href="#">This Week</a></li>
+                            <li><a class="dropdown-item" href="#">This Month</a></li>
+                            <li><a class="dropdown-item" href="#">This Year</a></li>
+                            <li><hr class="dropdown-divider"></li>
+                            <li><a class="dropdown-item" href="#" data-bs-toggle="modal" data-bs-target="#dateRangeModal">
+                                <i class="bi bi-calendar-range me-1"></i> Custom Range
+                            </a></li>
+                        </ul>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Stats Cards -->
+            <div class="row mb-4">
+                <div class="col-md-4 mb-3">
+                    <div class="card text-white bg-success">
+                        <div class="card-body">
+                            <h5 class="card-title">Books Borrowed</h5>
+                            <h2 class="mb-0">5</h2>
+                            <small class="text-white-50">2 due soon</small>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-md-4 mb-3">
+                    <div class="card text-white bg-warning">
+                        <div class="card-body">
+                            <h5 class="card-title">Reservations</h5>
+                            <h2 class="mb-0">2</h2>
+                            <small class="text-white-50">1 ready for pickup</small>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-md-4 mb-3">
+                    <div class="card text-white bg-info">
+                        <div class="card-body">
+                            <h5 class="card-title">Reading Challenge</h5>
+                            <div class="d-flex justify-content-between align-items-center">
+                                <h2 class="mb-0">8/12</h2>
+                                <div class="progress bg-dark bg-opacity-25" style="height: 10px; width: 60%;">
+                                    <div class="progress-bar bg-white" role="progressbar" style="width: 66%;" 
+                                         aria-valuenow="66" aria-valuemin="0" aria-valuemax="100"></div>
+                                </div>
+                            </div>
+                            <small class="text-white-50">4 more to reach your goal!</small>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Quick Actions -->
+            <div class="row mb-4">
+                <div class="col-12">
+                    <div class="card bg-light">
+                        <div class="card-body py-2">
+                            <div class="d-flex flex-wrap justify-content-center">
+                                <a href="#" class="btn btn-sm btn-outline-primary mx-1 my-1">
+                                    <i class="bi bi-search me-1"></i> Browse Catalog
+                                </a>
+                                <a href="#" class="btn btn-sm btn-outline-success mx-1 my-1">
+                                    <i class="bi bi-book-plus me-1"></i> Reserve a Book
+                                </a>
+                                <a href="#" class="btn btn-sm btn-outline-info mx-1 my-1">
+                                    <i class="bi bi-arrow-repeat me-1"></i> Renew Items
+                                </a>
+                                <a href="#" class="btn btn-sm btn-outline-warning mx-1 my-1">
+                                    <i class="bi bi-question-circle me-1"></i> Get Help
+                                </a>
+                                <a href="#" class="btn btn-sm btn-outline-secondary mx-1 my-1">
+                                    <i class="bi bi-gear me-1"></i> Account Settings
+                                </a>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Search Bar -->
+            <div class="card mb-4">
+                <div class="card-body p-0">
+                    <div class="input-group">
+                        <span class="input-group-text bg-transparent border-0">
+                            <i class="bi bi-search text-muted"></i>
+                        </span>
+                        <input type="text" class="form-control border-0 shadow-none" placeholder="Search books, authors, or categories...">
+                        <button class="btn btn-primary px-4">
+                            <i class="bi bi-search me-1"></i> Search
+                        </button>
+                        <button class="btn btn-outline-secondary" type="button" data-bs-toggle="collapse" data-bs-target="#advancedSearch" aria-expanded="false">
+                            <i class="bi bi-funnel"></i> Filters
+                        </button>
+                    </div>
+                    <div class="collapse p-3 border-top" id="advancedSearch">
+                        <div class="row g-3">
+                            <div class="col-md-4">
+                                <label class="form-label">Category</label>
+                                <select class="form-select">
+                                    <option selected>All Categories</option>
+                                    <option>Fiction</option>
+                                    <option>Non-Fiction</option>
+                                    <option>Science</option>
+                                    <option>History</option>
+                                </select>
+                            </div>
+                            <div class="col-md-4">
+                                <label class="form-label">Availability</label>
+                                <select class="form-select">
+                                    <option selected>All</option>
+                                    <option>Available Now</option>
+                                    <option>Coming Soon</option>
+                                </select>
+                            </div>
+                            <div class="col-md-4">
+                                <label class="form-label">Sort By</label>
+                                <select class="form-select">
+                                    <option selected>Relevance</option>
+                                    <option>Newest First</option>
+                                    <option>Most Popular</option>
+                                    <option>Title A-Z</option>
+                                </select>
+                            </div>
+                        </div>
+                    </div>
+                    <h5 class="card-title mb-3">Find Your Next Book</h5>
+                    <div class="input-group">
+                        <input type="text" class="form-control form-control-lg" 
+                               placeholder="Search by title, author, or ISBN...">
+                        <button class="btn btn-primary" type="button">
+                            <i class="bi bi-search"></i> Search
+                        </button>
+                    </div>
+                    <div class="row mt-3">
+                        <div class="col-md-3">
+                            <select class="form-select">
+                                <option selected>All Categories</option>
+                                <option>Fiction</option>
+                                <option>Non-Fiction</option>
+                                <option>Science</option>
+                                <option>History</option>
+                            </select>
+                        </div>
+                        <div class="col-md-3">
+                            <select class="form-select">
+                                <option selected>All Formats</option>
+                                <option>Hardcover</option>
+                                <option>Paperback</option>
+                                <option>E-book</option>
+                                <option>Audiobook</option>
+                            </select>
+                        </div>
+                        <div class="col-md-3">
+                            <select class="form-select">
+                                <option selected>Sort By</option>
+                                <option>Popularity</option>
+                                <option>Newest First</option>
+                                <option>Title A-Z</option>
+                                <option>Author A-Z</option>
+                            </select>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Currently Reading -->
+            <div class="card mb-4">
+                <div class="card-header bg-light">
+                    <h5 class="mb-0">Currently Reading</h5>
+                </div>
+                <div class="card-body">
+                    <div class="row">
+                        <div class="col-md-3 mb-3">
+                            <div class="card h-100">
+                                <img src="https://via.placeholder.com/150x200" class="card-img-top" alt="Book Cover">
+                                <div class="card-body text-center">
+                                    <h6 class="card-title">The Midnight Library</h6>
+                                    <p class="card-text text-muted small">Matt Haig</p>
+                                    <div class="progress mb-2" style="height: 5px;">
+                                        <div class="progress-bar bg-success" role="progressbar" style="width: 45%;" 
+                                             aria-valuenow="45" aria-valuemin="0" aria-valuemax="100"></div>
+                                    </div>
+                                    <small class="text-muted">45% complete</small>
+                                </div>
+                                <div class="card-footer bg-transparent border-0">
+                                    <button class="btn btn-sm btn-outline-primary w-100">Continue Reading</button>
+                                </div>
+                            </div>
+                        </div>
+                        <!-- Placeholder for more books -->
+                        <div class="col-md-3 mb-3">
+                            <div class="card h-100 border-0 bg-light">
+                                <div class="card-body d-flex align-items-center justify-content-center">
+                                    <a href="#" class="text-decoration-none text-muted">
+                                        <i class="bi bi-plus-circle display-6 d-block text-center mb-2"></i>
+                                        <span>Add Book</span>
+                                    </a>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Recommended For You -->
+            <div class="card">
+                <div class="card-header bg-light d-flex justify-content-between align-items-center">
+                    <h5 class="mb-0">Recommended For You</h5>
+                    <a href="#" class="btn btn-sm btn-outline-primary">See All</a>
+                </div>
+                <div class="card-body">
+                    <div class="row">
+                        <!-- Book 1 -->
+                        <div class="col-md-2 col-6 mb-3">
+                            <div class="card h-100 border-0">
+                                <img src="https://via.placeholder.com/120x180" class="card-img-top" alt="Book Cover">
+                                <div class="card-body p-2">
+                                    <h6 class="card-title small mb-1">Project Hail Mary</h6>
+                                    <p class="card-text text-muted small">Andy Weir</p>
+                                    <div class="rating small text-warning mb-1">
+                                        <i class="bi bi-star-fill"></i>
+                                        <i class="bi bi-star-fill"></i>
+                                        <i class="bi bi-star-fill"></i>
+                                        <i class="bi bi-star-fill"></i>
+                                        <i class="bi bi-star-half"></i>
+                                        <span class="text-muted ms-1">4.5</span>
+                                    </div>
+                                    <button class="btn btn-sm btn-outline-primary w-100">Borrow</button>
+                                </div>
+                            </div>
+                        </div>
+                        <!-- Book 2 -->
+                        <div class="col-md-2 col-6 mb-3">
+                            <div class="card h-100 border-0">
+                                <img src="https://via.placeholder.com/120x180" class="card-img-top" alt="Book Cover">
+                                <div class="card-body p-2">
+                                    <h6 class="card-title small mb-1">Dune</h6>
+                                    <p class="card-text text-muted small">Frank Herbert</p>
+                                    <div class="rating small text-warning mb-1">
+                                        <i class="bi bi-star-fill"></i>
+                                        <i class="bi bi-star-fill"></i>
+                                        <i class="bi bi-star-fill"></i>
+                                        <i class="bi bi-star-fill"></i>
+                                        <i class="bi bi-star"></i>
+                                        <span class="text-muted ms-1">4.0</span>
+                                    </div>
+                                    <button class="btn btn-sm btn-outline-primary w-100">Borrow</button>
+                                </div>
+                            </div>
+                        </div>
+                        <!-- Add more books as needed -->
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+</div>
+{% endblock %}
+
+<!-- Date Range Modal -->
+<div class="modal fade" id="dateRangeModal" tabindex="-1" aria-labelledby="dateRangeModalLabel" aria-hidden="true">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="dateRangeModalLabel">Select Date Range</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+                <div class="mb-3">
+                    <label class="form-label">From Date</label>
+                    <input type="date" class="form-control">
+                </div>
+                <div class="mb-3">
+                    <label class="form-label">To Date</label>
+                    <input type="date" class="form-control">
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                <button type="button" class="btn btn-primary">Apply</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+{% block extra_css %}
+<!-- Bootstrap Icons -->
+<link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.10.0/font/bootstrap-icons.css" rel="stylesheet">
+<style>
+    /* Sidebar styling */
+    .sidebar {
+        position: fixed;
+        top: 0;
+        bottom: 0;
+        left: 0;
+        z-index: 100;
+        padding: 24px 0 0;
+        box-shadow: inset -1px 0 0 rgba(0, 0, 0, .1);
+    }
+
+    .sidebar-sticky {
+        position: relative;
+        top: 0;
+        height: calc(100vh - 48px);
+        padding-top: .5rem;
+        overflow-x: hidden;
+        overflow-y: auto;
+    }
+
+    .sidebar .nav-link {
+        font-weight: 500;
+        color: rgba(255, 255, 255, 0.9);
+        padding: 0.5rem 1rem;
+        margin: 0.25rem 0.5rem;
+        border-radius: 0.25rem;
+        transition: all 0.2s;
+    }
+
+    .sidebar .nav-link:hover {
+        background-color: rgba(255, 255, 255, 0.1);
+        color: white;
+    }
+
+    .sidebar .nav-link.active {
+        background-color: rgba(255, 255, 255, 0.2);
+        color: white;
+    }
+
+    /* Card hover effect */
+    .card {
+        transition: transform 0.2s ease-in-out, box-shadow 0.2s ease-in-out;
+        border: 1px solid rgba(0, 0, 0, 0.05);
+    }
+
+    .card:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 0.5rem 1rem rgba(0, 0, 0, 0.1);
+    }
+
+    /* Responsive adjustments */
+    @media (max-width: 767.98px) {
+        .sidebar {
+            position: static;
+            height: auto;
+            padding-top: 0;
+        }
+        
+        .sidebar-sticky {
+            height: auto;
+            padding-top: 0;
+        }
+        
+        main {
+            padding: 1rem;
+        }
+        
+        .card {
+            margin-bottom: 1rem;
+        }
+    }
+    
+    /* Custom scrollbar */
+    ::-webkit-scrollbar {
+        width: 8px;
+        height: 8px;
+    }
+    
+    ::-webkit-scrollbar-track {
+        background: #f1f1f1;
+    }
+    
+    ::-webkit-scrollbar-thumb {
+        background: #888;
+        border-radius: 4px;
+    }
+    
+    ::-webkit-scrollbar-thumb:hover {
+        background: #555;
+    }
+</style>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    // Enable tooltips
+    var tooltipTriggerList = [].slice.call(document.querySelectorAll('[data-bs-toggle="tooltip"]'));
+    var tooltipList = tooltipTriggerList.map(function (tooltipTriggerEl) {
+        return new bootstrap.Tooltip(tooltipTriggerEl);
+    });
+
+    // Add active class to current nav item
+    document.addEventListener('DOMContentLoaded', function() {
+        var navLinks = document.querySelectorAll('.nav-link');
+        var currentPath = window.location.pathname;
+        
+        navLinks.forEach(function(link) {
+            if (link.getAttribute('href') === currentPath) {
+                link.classList.add('active');
+            }
+        });
+    });
+</script>
+{% endblock %}
